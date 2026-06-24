@@ -1,0 +1,177 @@
+let audioContext;
+let isAudioReady = false;
+let preferredVoice;
+
+const soundFiles = {
+  ding: new URL('../ding.wav', import.meta.url).href,
+  horn: new URL('../horn.wav', import.meta.url).href,
+  gong: new URL('../gong.wav', import.meta.url).href,
+};
+
+const audioElements = new Map();
+
+function getAudioContext() {
+  if (!audioContext) {
+    const Context = window.AudioContext || window.webkitAudioContext;
+    audioContext = new Context();
+  }
+  return audioContext;
+}
+
+function tone({ frequency, startTime, duration, type = 'sine', gain = 0.18 }) {
+  const context = getAudioContext();
+  if (context.state === 'suspended') {
+    context.resume().catch(() => {});
+  }
+  const oscillator = context.createOscillator();
+  const envelope = context.createGain();
+
+  oscillator.type = type;
+  oscillator.frequency.setValueAtTime(frequency, startTime);
+  envelope.gain.setValueAtTime(0.0001, startTime);
+  envelope.gain.exponentialRampToValueAtTime(gain, startTime + 0.02);
+  envelope.gain.exponentialRampToValueAtTime(0.0001, startTime + duration);
+
+  oscillator.connect(envelope);
+  envelope.connect(context.destination);
+  oscillator.start(startTime);
+  oscillator.stop(startTime + duration + 0.03);
+}
+
+export async function activateAudio() {
+  const context = getAudioContext();
+  isAudioReady = true;
+  loadNorwegianVoice();
+  preloadSoundFiles();
+
+  if (context.state === 'suspended') {
+    await Promise.race([
+      context.resume().catch(() => {}),
+      new Promise((resolve) => {
+        window.setTimeout(resolve, 350);
+      }),
+    ]);
+  }
+
+  playPling();
+}
+
+export function canPlayAudio() {
+  return isAudioReady;
+}
+
+export function playPling() {
+  if (!isAudioReady) return;
+  if (playSoundFile('ding')) return;
+
+  const now = getAudioContext().currentTime;
+  [0, 0.16, 0.32].forEach((offset) => {
+    tone({
+      frequency: 1046.5,
+      startTime: now + offset,
+      duration: 0.12,
+      type: 'triangle',
+      gain: 0.2,
+    });
+  });
+}
+
+export function playTuut() {
+  if (!isAudioReady) return;
+  if (playSoundFile('horn')) return;
+
+  const now = getAudioContext().currentTime;
+  tone({
+    frequency: 220,
+    startTime: now,
+    duration: 0.45,
+    type: 'square',
+    gain: 0.13,
+  });
+}
+
+export function playGong() {
+  if (!isAudioReady) return;
+  if (playSoundFile('gong')) return;
+
+  const now = getAudioContext().currentTime;
+  [196, 247, 392].forEach((frequency, index) => {
+    tone({
+      frequency,
+      startTime: now + index * 0.16,
+      duration: 1.8,
+      type: 'sine',
+      gain: 0.16 - index * 0.03,
+    });
+  });
+}
+
+function preloadSoundFiles() {
+  Object.entries(soundFiles).forEach(([name, src]) => {
+    if (audioElements.has(name)) return;
+
+    const audio = new Audio(src);
+    audio.preload = 'auto';
+    audioElements.set(name, audio);
+  });
+}
+
+function playSoundFile(name) {
+  const audio = audioElements.get(name);
+  if (!audio) return false;
+
+  audio.currentTime = 0;
+  audio.play().catch(() => {});
+  return true;
+}
+
+function loadNorwegianVoice() {
+  if (!('speechSynthesis' in window)) return undefined;
+
+  const voices = window.speechSynthesis.getVoices();
+  const norwegianVoices = voices.filter((voice) => {
+    const lang = voice.lang.toLowerCase();
+    const name = voice.name.toLowerCase();
+    return (
+      lang === 'nb-no' ||
+      lang === 'no-no' ||
+      lang === 'nn-no' ||
+      lang.startsWith('nb') ||
+      lang.startsWith('no') ||
+      lang.startsWith('nn') ||
+      name.includes('norsk') ||
+      name.includes('norwegian')
+    );
+  });
+
+  preferredVoice =
+    norwegianVoices.find((voice) => voice.lang.toLowerCase() === 'nb-no') ||
+    norwegianVoices.find((voice) => voice.name.toLowerCase().includes('nora')) ||
+    norwegianVoices.find((voice) => voice.name.toLowerCase().includes('norsk')) ||
+    norwegianVoices[0] ||
+    preferredVoice;
+
+  return preferredVoice;
+}
+
+if ('speechSynthesis' in window) {
+  window.speechSynthesis.onvoiceschanged = loadNorwegianVoice;
+}
+
+export function speak(text) {
+  if (!isAudioReady || !('speechSynthesis' in window)) return;
+  window.speechSynthesis.cancel();
+  const utterance = new SpeechSynthesisUtterance(text);
+  utterance.voice = preferredVoice || loadNorwegianVoice();
+  utterance.lang = utterance.voice?.lang || 'nb-NO';
+  utterance.rate = 0.98;
+  utterance.pitch = 1;
+  utterance.volume = 1;
+  window.speechSynthesis.speak(utterance);
+}
+
+export function stopSpeech() {
+  if ('speechSynthesis' in window) {
+    window.speechSynthesis.cancel();
+  }
+}
