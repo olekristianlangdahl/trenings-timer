@@ -1,6 +1,9 @@
 let audioContext;
 let isAudioReady = false;
 let preferredVoice;
+let isSpeechPrimed = false;
+
+const activeUtterances = new Set();
 
 const soundFiles = {
   ding: new URL('../ding.wav', import.meta.url).href,
@@ -43,6 +46,7 @@ export async function activateAudio() {
   isAudioReady = true;
   loadNorwegianVoice();
   preloadSoundFiles();
+  primeSpeechSynthesis();
 
   if (context.state === 'suspended') {
     await Promise.race([
@@ -158,15 +162,39 @@ if ('speechSynthesis' in window) {
   window.speechSynthesis.onvoiceschanged = loadNorwegianVoice;
 }
 
-export function speak(text) {
-  if (!isAudioReady || !('speechSynthesis' in window)) return;
-  window.speechSynthesis.cancel();
+function createNorwegianUtterance(text, { volume = 1 } = {}) {
   const utterance = new SpeechSynthesisUtterance(text);
   utterance.voice = preferredVoice || loadNorwegianVoice();
   utterance.lang = utterance.voice?.lang || 'nb-NO';
   utterance.rate = 0.98;
   utterance.pitch = 1;
-  utterance.volume = 1;
+  utterance.volume = volume;
+  utterance.onend = () => activeUtterances.delete(utterance);
+  utterance.onerror = () => activeUtterances.delete(utterance);
+  activeUtterances.add(utterance);
+
+  return utterance;
+}
+
+function primeSpeechSynthesis() {
+  if (isSpeechPrimed || !('speechSynthesis' in window)) return;
+
+  const utterance = createNorwegianUtterance('klar', { volume: 0.01 });
+  window.speechSynthesis.cancel();
+  window.speechSynthesis.resume();
+  window.speechSynthesis.speak(utterance);
+  isSpeechPrimed = true;
+}
+
+export function speak(text) {
+  if (!isAudioReady || !('speechSynthesis' in window)) return;
+
+  const utterance = createNorwegianUtterance(text);
+  window.speechSynthesis.cancel();
+  window.speechSynthesis.resume();
+  window.setTimeout(() => {
+    window.speechSynthesis.resume();
+  }, 80);
   window.speechSynthesis.speak(utterance);
 }
 
@@ -174,4 +202,5 @@ export function stopSpeech() {
   if ('speechSynthesis' in window) {
     window.speechSynthesis.cancel();
   }
+  activeUtterances.clear();
 }
