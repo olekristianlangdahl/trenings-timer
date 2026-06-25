@@ -67,6 +67,20 @@ Lyd og norsk tekst-til-tale ligger i `src/audio.js`, og rekkefølgen på program
 
 Appen bruker WAV-filene `ding.wav`, `horn.wav` og `gong.wav` fra prosjektroten. Foreløpig spilles `ding.wav` ved start av hver jobbeperiode og `gong.wav` når avslapning starter. `horn.wav` er lagt inn i lydmodulen, men brukes ikke i standardflyten akkurat nå.
 
+På mobil er genererte talefiler mer stabilt enn nettleserens `SpeechSynthesis`. Disse norske talefilene ligger i prosjektet:
+
+```text
+public/voice/halfway.wav
+public/voice/count-5.wav
+public/voice/count-4.wav
+public/voice/count-3.wav
+public/voice/count-2.wav
+public/voice/count-1.wav
+public/voice/done.wav
+```
+
+Disse brukes for `Halvveis`, `5`, `4`, `3`, `2`, `1` og `Treningen fullført`. Hvis en fil mangler, faller appen tilbake til `SpeechSynthesis`.
+
 ## Publisering på GitHub Pages
 
 Prosjektet har en ferdig GitHub Actions-workflow i `.github/workflows/pages.yml`.

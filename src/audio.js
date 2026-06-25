@@ -11,6 +11,16 @@ const soundFiles = {
   gong: new URL('../gong.wav', import.meta.url).href,
 };
 
+const speechFiles = {
+  halvveis: `${import.meta.env.BASE_URL}voice/halfway.wav`,
+  '1': `${import.meta.env.BASE_URL}voice/count-1.wav`,
+  '2': `${import.meta.env.BASE_URL}voice/count-2.wav`,
+  '3': `${import.meta.env.BASE_URL}voice/count-3.wav`,
+  '4': `${import.meta.env.BASE_URL}voice/count-4.wav`,
+  '5': `${import.meta.env.BASE_URL}voice/count-5.wav`,
+  'treningen fullført': `${import.meta.env.BASE_URL}voice/done.wav`,
+};
+
 const audioElements = new Map();
 
 function getAudioContext() {
@@ -46,6 +56,7 @@ export async function activateAudio() {
   isAudioReady = true;
   loadNorwegianVoice();
   preloadSoundFiles();
+  preloadSpeechFiles();
   primeSpeechSynthesis();
 
   if (context.state === 'suspended') {
@@ -66,67 +77,94 @@ export function canPlayAudio() {
 
 export function playPling() {
   if (!isAudioReady) return;
-  if (playSoundFile('ding')) return;
 
-  const now = getAudioContext().currentTime;
-  [0, 0.16, 0.32].forEach((offset) => {
-    tone({
-      frequency: 1046.5,
-      startTime: now + offset,
-      duration: 0.12,
-      type: 'triangle',
-      gain: 0.2,
+  playSoundFile('ding').then((didPlay) => {
+    if (didPlay) return;
+
+    const now = getAudioContext().currentTime;
+    [0, 0.16, 0.32].forEach((offset) => {
+      tone({
+        frequency: 1046.5,
+        startTime: now + offset,
+        duration: 0.12,
+        type: 'triangle',
+        gain: 0.2,
+      });
     });
   });
 }
 
 export function playTuut() {
   if (!isAudioReady) return;
-  if (playSoundFile('horn')) return;
 
-  const now = getAudioContext().currentTime;
-  tone({
-    frequency: 220,
-    startTime: now,
-    duration: 0.45,
-    type: 'square',
-    gain: 0.13,
+  playSoundFile('horn').then((didPlay) => {
+    if (didPlay) return;
+
+    const now = getAudioContext().currentTime;
+    tone({
+      frequency: 220,
+      startTime: now,
+      duration: 0.45,
+      type: 'square',
+      gain: 0.13,
+    });
   });
 }
 
 export function playGong() {
   if (!isAudioReady) return;
-  if (playSoundFile('gong')) return;
 
-  const now = getAudioContext().currentTime;
-  [196, 247, 392].forEach((frequency, index) => {
-    tone({
-      frequency,
-      startTime: now + index * 0.16,
-      duration: 1.8,
-      type: 'sine',
-      gain: 0.16 - index * 0.03,
+  playSoundFile('gong').then((didPlay) => {
+    if (didPlay) return;
+
+    const now = getAudioContext().currentTime;
+    [196, 247, 392].forEach((frequency, index) => {
+      tone({
+        frequency,
+        startTime: now + index * 0.16,
+        duration: 1.8,
+        type: 'sine',
+        gain: 0.16 - index * 0.03,
+      });
     });
   });
 }
 
 function preloadSoundFiles() {
   Object.entries(soundFiles).forEach(([name, src]) => {
-    if (audioElements.has(name)) return;
-
-    const audio = new Audio(src);
-    audio.preload = 'auto';
-    audioElements.set(name, audio);
+    preloadAudioElement(name, src);
   });
 }
 
-function playSoundFile(name) {
+function preloadSpeechFiles() {
+  Object.entries(speechFiles).forEach(([name, src]) => {
+    preloadAudioElement(`speech:${name}`, src);
+  });
+}
+
+function preloadAudioElement(name, src) {
+  if (audioElements.has(name)) return;
+
+  const audio = new Audio(src);
+  audio.preload = 'auto';
+  audioElements.set(name, audio);
+}
+
+async function playSoundFile(name) {
   const audio = audioElements.get(name);
   if (!audio) return false;
 
-  audio.currentTime = 0;
-  audio.play().catch(() => {});
-  return true;
+  try {
+    audio.currentTime = 0;
+    await audio.play();
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+function getSpeechFileKey(text) {
+  return text.trim().toLowerCase();
 }
 
 function loadNorwegianVoice() {
@@ -187,8 +225,18 @@ function primeSpeechSynthesis() {
 }
 
 export function speak(text) {
-  if (!isAudioReady || !('speechSynthesis' in window)) return;
+  if (!isAudioReady) return;
 
+  const speechFileName = `speech:${getSpeechFileKey(text)}`;
+  playSoundFile(speechFileName).then((didPlay) => {
+    if (didPlay) return;
+    if (!('speechSynthesis' in window)) return;
+
+    speakWithSpeechSynthesis(text);
+  });
+}
+
+function speakWithSpeechSynthesis(text) {
   const utterance = createNorwegianUtterance(text);
   window.speechSynthesis.cancel();
   window.speechSynthesis.resume();
