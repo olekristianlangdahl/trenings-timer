@@ -262,10 +262,6 @@ export default function App() {
             <span>Status</span>
             <strong>{status === 'running' ? 'Kjører' : status === 'paused' ? 'Pausemodus' : status === 'done' ? 'Fullført' : 'Klar'}</strong>
           </div>
-          <div className="stat">
-            <span>Skjerm</span>
-            <strong>{wakeLockStatus === 'active' ? 'Våken' : wakeLockStatus === 'unsupported' ? 'Manuell' : 'Auto'}</strong>
-          </div>
         </div>
 
         <div className="progress-wrap" aria-label="Total fremdrift">
@@ -289,6 +285,9 @@ export default function App() {
           <button type="button" onClick={() => setShowSettings((value) => !value)}>
             Innstillinger
           </button>
+          <span className="wake-lock-indicator">
+            Skjerm: {wakeLockStatus === 'active' ? 'Våken' : wakeLockStatus === 'unsupported' ? 'Manuell' : 'Auto'}
+          </span>
         </div>
 
         {showSettings && (

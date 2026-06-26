@@ -143,7 +143,7 @@ h1 {
 
 .stats-grid {
   display: grid;
-  grid-template-columns: repeat(4, 1fr);
+  grid-template-columns: repeat(3, 1fr);
 }
 
 .stat {
@@ -190,6 +190,14 @@ h1 {
 
 .controls {
   flex-wrap: wrap;
+}
+
+.wake-lock-indicator {
+  align-self: center;
+  color: rgba(255, 255, 255, 0.76);
+  font-size: 0.95rem;
+  font-weight: 800;
+  text-transform: uppercase;
 }
 
 .settings-panel {
