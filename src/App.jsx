@@ -9,6 +9,7 @@ import {
   speak,
   stopSpeech,
 } from './audio.js';
+import { releaseScreenWakeLock, requestScreenWakeLock } from './wakeLock.js';
 
 const SETTINGS_STORAGE_KEY = 'treningsTimerSettings';
 const SETTINGS_VERSION = 2;
@@ -62,6 +63,7 @@ export default function App() {
   const [elapsed, setElapsed] = useState(0);
   const [status, setStatus] = useState('idle');
   const [audioReady, setAudioReady] = useState(canPlayAudio());
+  const [wakeLockStatus, setWakeLockStatus] = useState('idle');
   const spokenMarks = useRef(new Set());
   const hasSpokenDone = useRef(false);
 
@@ -152,6 +154,38 @@ export default function App() {
     }
   }, [status]);
 
+  useEffect(() => {
+    let isCancelled = false;
+
+    async function syncWakeLock() {
+      if (!isRunning) {
+        await releaseScreenWakeLock();
+        if (!isCancelled) setWakeLockStatus('idle');
+        return;
+      }
+
+      const nextStatus = await requestScreenWakeLock();
+      if (!isCancelled) setWakeLockStatus(nextStatus);
+    }
+
+    syncWakeLock();
+
+    return () => {
+      isCancelled = true;
+    };
+  }, [isRunning]);
+
+  useEffect(() => {
+    function handleVisibilityChange() {
+      if (!isRunning || document.visibilityState !== 'visible') return;
+
+      requestScreenWakeLock().then(setWakeLockStatus);
+    }
+
+    document.addEventListener('visibilitychange', handleVisibilityChange);
+    return () => document.removeEventListener('visibilitychange', handleVisibilityChange);
+  }, [isRunning]);
+
   function startTimer() {
     if (!audioReady) return;
     if (isDone) {
@@ -169,6 +203,7 @@ export default function App() {
 
   function resetTimer() {
     stopSpeech();
+    releaseScreenWakeLock();
     setStatus('idle');
     setStepIndex(0);
     setRemaining(plan[0].duration);
@@ -226,6 +261,10 @@ export default function App() {
           <div className="stat">
             <span>Status</span>
             <strong>{status === 'running' ? 'Kjører' : status === 'paused' ? 'Pausemodus' : status === 'done' ? 'Fullført' : 'Klar'}</strong>
+          </div>
+          <div className="stat">
+            <span>Skjerm</span>
+            <strong>{wakeLockStatus === 'active' ? 'Våken' : wakeLockStatus === 'unsupported' ? 'Manuell' : 'Auto'}</strong>
           </div>
         </div>
 

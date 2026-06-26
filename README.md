@@ -26,6 +26,8 @@ npm run preview
 4. Bruk `Pause`, `Fortsett` og `Reset` etter behov.
 5. Trykk `Fullskjerm` i appen for vanlig browser-fullskjerm.
 
+Når timeren kjører, prøver appen å bruke Screen Wake Lock API for å holde skjermen våken. På enkelte telefoner kan strømsparing, lavt batteri eller nettleserbegrensninger likevel overstyre dette.
+
 ## Programmer
 
 - `Onsdag`: 3 runder, 10 intervaller, 40 sekunder aktivitet og 20 sekunder pause mellom hver aktivitet. Etter hver runde kommer 40 sekunder ekstra pause. Til slutt kommer 180 sekunder avspenning.
