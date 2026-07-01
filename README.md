@@ -30,8 +30,8 @@ Når timeren kjører, prøver appen å bruke Screen Wake Lock API for å holde s
 
 ## Programmer
 
-- `Onsdag`: 3 runder, 10 intervaller, 40 sekunder aktivitet og 20 sekunder pause mellom hver aktivitet. Etter hver runde kommer 40 sekunder ekstra pause. Til slutt kommer 180 sekunder avspenning.
-- `Fredag`: 4 runder, 8 intervaller, 30 sekunder aktivitet og 20 sekunder pause mellom hver aktivitet. Etter hver runde kommer 70 sekunder ekstra pause. Til slutt kommer 180 sekunder avspenning.
+- `Onsdag`: 3 runder, 10 intervaller, 40 sekunder aktivitet og 20 sekunder pause mellom hver aktivitet. Mellom rundene kommer 40 sekunder ekstra pause. Til slutt kommer 240 sekunder avspenning.
+- `Fredag`: 4 runder, 8 intervaller, 30 sekunder aktivitet og 20 sekunder pause mellom hver aktivitet. Mellom rundene kommer 70 sekunder ekstra pause. Til slutt kommer 240 sekunder avspenning.
 - `Søndag`: 5 runder, 5 intervaller, ellers lik Onsdag.
 
 Oppstart er 30 sekunder i alle programmer.
@@ -45,8 +45,8 @@ Oppstart er 30 sekunder i alle programmer.
 - "Halvveis" når jobbeperioden faktisk er halvveis
 - norsk talenedtelling: "5, 4, 3, 2, 1" de siste 5 sekundene av arbeid
 - 20 sekunder pause
-- 40 sekunder ekstra pause etter hver runde
-- gong-gong før 180 sekunder avspenning
+- 40 sekunder ekstra pause mellom rundene
+- gong-gong før 240 sekunder avspenning
 - ferdig-skjerm og norsk tale: "Treningen fullført"
 
 ## Endre timeren
@@ -61,7 +61,7 @@ export const timerConfig = {
   workSeconds: 40,
   pauseSeconds: 20,
   drinkBreakSeconds: 40,
-  relaxationSeconds: 180,
+  relaxationSeconds: 240,
 };
 ```
 

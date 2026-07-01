@@ -33,7 +33,7 @@ export function buildTimerPlan(config = timerConfig) {
       });
     }
 
-    if (config.drinkBreakSeconds > 0) {
+    if (block < config.blocks && config.drinkBreakSeconds > 0) {
       steps.push({
         id: `block-${block}-drink`,
         phase: 'drink',

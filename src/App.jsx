@@ -12,7 +12,7 @@ import {
 import { releaseScreenWakeLock, requestScreenWakeLock } from './wakeLock.js';
 
 const SETTINGS_STORAGE_KEY = 'treningsTimerSettings';
-const SETTINGS_VERSION = 2;
+const SETTINGS_VERSION = 3;
 
 function formatTime(totalSeconds) {
   const seconds = Math.max(0, totalSeconds);
@@ -41,6 +41,12 @@ function normalizeSettings(settings) {
   };
 }
 
+function settingsToInputs(settings) {
+  return Object.fromEntries(
+    Object.entries(settings).map(([key, value]) => [key, String(value)]),
+  );
+}
+
 function loadSettings() {
   try {
     const savedSettings = window.localStorage.getItem(SETTINGS_STORAGE_KEY);
@@ -54,7 +60,9 @@ function loadSettings() {
 }
 
 export default function App() {
-  const [settings, setSettings] = useState(loadSettings);
+  const initialSettings = useMemo(loadSettings, []);
+  const [settings, setSettings] = useState(initialSettings);
+  const [settingInputs, setSettingInputs] = useState(() => settingsToInputs(initialSettings));
   const [showSettings, setShowSettings] = useState(true);
   const plan = useMemo(() => buildTimerPlan(settings), [settings]);
   const totalDuration = useMemo(() => getTotalDuration(plan), [plan]);
@@ -218,11 +226,20 @@ export default function App() {
   }
 
   function handleSettingChange(key, value) {
+    setSettingInputs((current) => ({ ...current, [key]: value }));
+    if (value.trim() === '') return;
+
     setSettings((current) => normalizeSettings({ ...current, [key]: value }));
   }
 
+  function handleSettingBlur() {
+    setSettingInputs(settingsToInputs(settings));
+  }
+
   function applyPreset(preset) {
-    setSettings(normalizeSettings(preset.settings));
+    const nextSettings = normalizeSettings(preset.settings);
+    setSettings(nextSettings);
+    setSettingInputs(settingsToInputs(nextSettings));
   }
 
   function requestFullscreen() {
@@ -313,9 +330,10 @@ export default function App() {
                 <input
                   type="number"
                   min="0"
-                  value={settings.startupSeconds}
+                  value={settingInputs.startupSeconds}
                   disabled={status !== 'idle'}
                   onChange={(event) => handleSettingChange('startupSeconds', event.target.value)}
+                  onBlur={handleSettingBlur}
                 />
               </label>
               <label>
@@ -323,9 +341,10 @@ export default function App() {
                 <input
                   type="number"
                   min="1"
-                  value={settings.blocks}
+                  value={settingInputs.blocks}
                   disabled={status !== 'idle'}
                   onChange={(event) => handleSettingChange('blocks', event.target.value)}
+                  onBlur={handleSettingBlur}
                 />
               </label>
               <label>
@@ -333,9 +352,10 @@ export default function App() {
                 <input
                   type="number"
                   min="1"
-                  value={settings.intervalsPerBlock}
+                  value={settingInputs.intervalsPerBlock}
                   disabled={status !== 'idle'}
                   onChange={(event) => handleSettingChange('intervalsPerBlock', event.target.value)}
+                  onBlur={handleSettingBlur}
                 />
               </label>
               <label>
@@ -343,9 +363,10 @@ export default function App() {
                 <input
                   type="number"
                   min="1"
-                  value={settings.workSeconds}
+                  value={settingInputs.workSeconds}
                   disabled={status !== 'idle'}
                   onChange={(event) => handleSettingChange('workSeconds', event.target.value)}
+                  onBlur={handleSettingBlur}
                 />
               </label>
               <label>
@@ -353,9 +374,10 @@ export default function App() {
                 <input
                   type="number"
                   min="0"
-                  value={settings.pauseSeconds}
+                  value={settingInputs.pauseSeconds}
                   disabled={status !== 'idle'}
                   onChange={(event) => handleSettingChange('pauseSeconds', event.target.value)}
+                  onBlur={handleSettingBlur}
                 />
               </label>
               <label>
@@ -363,9 +385,10 @@ export default function App() {
                 <input
                   type="number"
                   min="0"
-                  value={settings.drinkBreakSeconds}
+                  value={settingInputs.drinkBreakSeconds}
                   disabled={status !== 'idle'}
                   onChange={(event) => handleSettingChange('drinkBreakSeconds', event.target.value)}
+                  onBlur={handleSettingBlur}
                 />
               </label>
               <label>
@@ -373,9 +396,10 @@ export default function App() {
                 <input
                   type="number"
                   min="0"
-                  value={settings.relaxationSeconds}
+                  value={settingInputs.relaxationSeconds}
                   disabled={status !== 'idle'}
                   onChange={(event) => handleSettingChange('relaxationSeconds', event.target.value)}
+                  onBlur={handleSettingBlur}
                 />
               </label>
             </div>

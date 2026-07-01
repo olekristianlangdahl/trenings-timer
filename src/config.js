@@ -5,7 +5,7 @@ export const defaultTimerConfig = {
   workSeconds: 40,
   pauseSeconds: 20,
   drinkBreakSeconds: 40,
-  relaxationSeconds: 180,
+  relaxationSeconds: 240,
 };
 
 export const timerConfig = defaultTimerConfig;
